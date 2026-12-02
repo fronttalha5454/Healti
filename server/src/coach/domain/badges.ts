@@ -1,6 +1,13 @@
+import type { Badge } from '../contract.js';
+
+export type { Badge };
+
 /** Coach cue badges shown to the student. Order = display order. */
-export const BADGES = ['heavy', 'cardio', 'form', 'assisted', 'slow', 'warmup', 'nutrition'] as const;
-export type Badge = (typeof BADGES)[number];
+export const BADGES = ['heavy', 'cardio', 'form', 'assisted', 'slow', 'warmup', 'nutrition'] as const satisfies readonly Badge[];
+// Compile-time check that BADGES lists every Badge.
+type _AllBadgesListed = Exclude<Badge, (typeof BADGES)[number]> extends never ? true : never;
+const _allBadgesListed: _AllBadgesListed = true;
+void _allBadgesListed;
 
 export const BADGE_LABELS: Record<Badge, string> = {
   heavy: 'Ağır gir',

@@ -1,3 +1,5 @@
+import type { OverloadHint } from '../contract.js';
+
 export interface RepRange {
   min: number;
   max: number;
@@ -13,7 +15,7 @@ export function parseRepRange(reps: string | null): RepRange | null {
   return { min: Math.min(a, b), max: Math.max(a, b) };
 }
 
-export type OverloadHint = 'increase' | 'repeat';
+export type { OverloadHint };
 
 /**
  * Double progression: once every planned set reached the top of the rep range,

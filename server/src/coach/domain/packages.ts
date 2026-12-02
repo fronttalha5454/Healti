@@ -1,7 +1,7 @@
+import type { PackageStatus, PaymentStatus } from '../contract.js';
 import { addDays, diffDays, type IsoDate } from './dates.js';
 
-export type PackageStatus = 'upcoming' | 'active' | 'expiring' | 'expired';
-export type PaymentStatus = 'paid' | 'partial' | 'unpaid';
+export type { PackageStatus, PaymentStatus };
 
 export interface PackageInput {
   startDate: IsoDate;

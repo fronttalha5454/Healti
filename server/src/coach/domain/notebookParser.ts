@@ -9,50 +9,11 @@
  * Privacy default: free text that is not an exercise or a known cue is
  * suggested as a PRIVATE coach note — the coach can choose to show it later.
  */
-import { normalizeBadges, type Badge } from './badges.js';
-import { parseTrDate, type IsoDate } from './dates.js';
+import type { Badge, DraftDay, DraftItem, NotebookDraft, NotebookMeta, ParseWarning } from '../contract.js';
+import { normalizeBadges } from './badges.js';
+import { parseTrDate } from './dates.js';
 
-export interface DraftItem {
-  exerciseName: string;
-  alternativeName: string | null;
-  sets: number | null;
-  reps: string | null;
-  notes: string | null;
-  supersetGroup: string | null;
-  badges: Badge[];
-}
-
-export interface DraftDay {
-  title: string;
-  focus: string | null;
-  dayType: 'training' | 'rest';
-  notes: string | null;
-  badges: Badge[];
-  items: DraftItem[];
-}
-
-export interface NotebookMeta {
-  studentName?: string;
-  date?: IsoDate;
-  priceKurus?: number;
-  paidKurus?: number;
-  rawHeader?: string;
-}
-
-export interface ParseWarning {
-  line: number;
-  text: string;
-  reason: string;
-}
-
-export interface NotebookDraft {
-  meta: NotebookMeta;
-  title: string;
-  kind: 'full_body' | 'split';
-  coachNoteSuggestions: string[];
-  days: DraftDay[];
-  warnings: ParseWarning[];
-}
+export type { DraftDay, DraftItem, NotebookDraft, NotebookMeta, ParseWarning };
 
 // ─── Patterns ───
 
