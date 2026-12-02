@@ -1,0 +1,98 @@
+@import "@fontsource/barlow/400.css";
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
+@import "tailwindcss";
+
+/*
+ * Koç Defteri — token sistemi
+ * Kaynak: koçun spiralli defteri. Tükenmez kalem mavisi mürekkep, açık mavi
+ * satır çizgileri, kırmızı kenar boşluğu çizgisi. Defter görünümü yalnızca
+ * program editörü ve aktarım önizlemesinde kullanılır; geri kalan arayüz sakin.
+ */
+@theme {
+  --color-desk: #eef1f6;      /* uygulama zemini */
+  --color-paper: #ffffff;     /* sayfa yüzeyi */
+  --color-ink: #22358c;       /* tükenmez mavi: ana eylem, vurgular */
+  --color-ink-soft: #e6eafb;  /* mürekkep zemin tonu */
+  --color-graphite: #1c2230;  /* metin */
+  --color-muted: #5b6478;     /* ikincil metin */
+  --color-line: #d8dee9;      /* arayüz çizgileri */
+  --color-rule: #cfdbf0;      /* defter satır çizgisi */
+  --color-margin: #d9443b;    /* kırmızı kenar çizgisi = süresi doldu / tehlike */
+  --color-margin-soft: #fbe9e7;
+  --color-amber: #a86509;     /* bitiyor */
+  --color-amber-soft: #fdf1dc;
+  --color-moss: #2c7a4b;      /* ödendi / tamam */
+  --color-moss-soft: #e3f3e9;
+
+  --font-sans: 'Barlow', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+
+  --radius-control: 6px;
+  --radius-sheet: 10px;
+  --shadow-sheet: 0 1px 0 rgb(28 34 48 / 0.06), 0 8px 24px -12px rgb(28 34 48 / 0.18);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-graphite);
+    background: var(--color-desk);
+    font-feature-settings: 'tnum' 1;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.005em;
+    line-height: 1.1;
+    margin: 0;
+  }
+  h1 { font-size: 2.125rem; }
+  h2 { font-size: 1.5rem; }
+  h3 { font-size: 1.1875rem; font-weight: 600; }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  ::selection { background: var(--color-ink-soft); }
+}
+
+@utility num {
+  font-family: var(--font-display);
+  font-feature-settings: 'tnum' 1;
+  letter-spacing: 0.01em;
+}
+
+/* Defter sayfası: satır çizgileri + kırmızı kenar boşluğu. Satır yüksekliği 48px. */
+@utility ruled {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(to right, transparent 55px, var(--color-margin) 55px, var(--color-margin) 56.5px, transparent 56.5px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 47px, var(--color-rule) 47px, var(--color-rule) 48px);
+  background-position: 0 0, 0 var(--ruled-offset, 0px);
+}
+
+@utility sheet {
+  background: var(--color-paper);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-sheet);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(28 34 48 / 0.45);
+}
