@@ -54,3 +54,30 @@ jobs:
         with:
           name: fitness-ai-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  coach-api-and-panel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Server (koç API) — install, typecheck, test, build
+        working-directory: server
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Koç paneli — install, typecheck, test, build
+        working-directory: coach-panel
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build

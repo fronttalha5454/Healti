@@ -31,6 +31,16 @@ Gerçek bir Android fitness uygulaması. Kullanıcının fiziksel durumunu, hede
 - 🔲 Sosyal özellikler
 - 🔲 Gamification
 
+## 🧑‍🏫 Koç Paneli + "Koçum"
+
+Bir fitness koçunun defterle tuttuğu öğrenci, paket/ödeme ve program takibi:
+
+- **Koç web paneli** (`coach-panel/`): öğrenciler, 30 günlük paket ve ödemeler, program editörü, şablon/blok kütüphanesi, defter fotoğrafından aktarım, gizli koç notları, gelişim.
+- **Öğrenci "Koçum" sekmesi** (bu APK, `src/coach/`): davet koduyla bağlanma, günün antrenmanı, geçen seferki ağırlıklar, set işaretleme.
+- **API** (`server/src/coach/`): PostgreSQL + Firebase kimlik doğrulama.
+
+Ayrıntı ve doğrulama: `docs/koc-paneli-dogrulama-raporu.md`.
+
 ## 🏗️ Teknik Mimari
 
 | Katman | Teknoloji |

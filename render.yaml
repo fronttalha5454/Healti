@@ -20,3 +20,12 @@ services:
         sync: false
       - key: APP_URL
         sync: false
+      # Koç paneli + öğrenci "Koçum" API'si
+      - key: DATABASE_URL
+        sync: false   # Postgres bağlantısı (ör. Neon / Render Postgres)
+      - key: FIREBASE_PROJECT_ID
+        sync: false   # APK ile aynı Firebase projesi
+      - key: COACH_SIGNUP_CODE
+        sync: false   # koç hesabı açma kodu
+      - key: NODE_ENV
+        value: production

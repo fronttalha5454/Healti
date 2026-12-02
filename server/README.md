@@ -141,3 +141,22 @@ fotoğraf analizi ise hata mesajı gösterir.
 Koruma: IP başına hız sınırı (`AI_RATE_LIMIT_PER_MIN`) ve isteğe bağlı
 `AI_CLIENT_TOKEN`. Gerçek kullanıcı girişi (Firebase Auth) eklendiğinde bu uç
 noktalar kullanıcı kimliğiyle korunmalı; uygulama jetonu APK'dan çıkarılabilir.
+
+## Koç Paneli + Öğrenci "Koçum" API'si
+
+Kodu: `src/coach/` · Tasarım: `docs/superpowers/specs/2026-12-02-koc-paneli-design.md` · ADR: `docs/adr/001-koc-modulu-mimarisi.md`
+
+| Uç nokta | Kim | Ne yapar |
+|---|---|---|
+| `GET /api/me` | giriş yapmış herkes | Hesap, rol, bağlı koç |
+| `POST /api/coach/register` | giriş yapmış | `COACH_SIGNUP_CODE` ile koç hesabı açar |
+| `/api/coach/*` | koç | Öğrenciler, paket/ödeme, program/şablon/blok, gizli notlar, defterden aktarım, gelişim |
+| `POST /api/student/link` | giriş yapmış | Koçun verdiği 8 haneli kodla bağlanır |
+| `/api/student/*` | bağlı öğrenci | Günün antrenmanı, önceki ağırlıklar, set kaydı |
+
+Kimlik: istemciler Firebase ID token'ını `Authorization: Bearer` ile gönderir.
+Veri: PostgreSQL (`DATABASE_URL`); yoksa geliştirmede gömülü PGlite. Migration'lar
+açılışta otomatik uygulanır (`drizzle/`). Şema değişince: `npm run db:generate`.
+
+Yerelde Firebase'siz deneme: `npm run dev:coach` (AUTH_MODE=dev, kayıt kodu `KOC-DEMO`).
+Testler: `npm test` (gerçek SQL ile, PGlite üzerinde).

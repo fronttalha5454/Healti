@@ -20,6 +20,7 @@ import { readFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { createAIRouter, isAIConfigured } from './aiProxy.js';
+import { coachModuleStatus, mountCoachModule } from './coach/bootstrap.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -128,6 +129,9 @@ app.use(
 );
 // AI uç noktaları kendi (daha büyük) JSON gövde sınırını kullanır, bu yüzden genel parser'dan önce bağlanır.
 app.use('/api/ai', createAIRouter());
+// Koç paneli + öğrenci uygulaması API'si (/api/me, /api/coach/*, /api/student/*).
+// Kendi JSON gövde sınırlarını kullandığı için genel parser'dan önce bağlanır.
+mountCoachModule(app);
 app.use(express.json());
 
 const PORT = process.env.PORT || 3001;
@@ -139,6 +143,7 @@ app.get('/api/health', (_req, res) => {
     status: 'ok',
     firebase: firebaseInitialized,
     ai: isAIConfigured(),
+    coach: coachModuleStatus(),
     tokensRegistered: deviceTokens.size,
     timestamp: new Date().toISOString(),
   });
