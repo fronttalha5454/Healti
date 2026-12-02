@@ -31,6 +31,8 @@ const WeeklyMealPlan = lazy(() => import('./pages/WeeklyMealPlan').then(m => ({ 
 const WaterTracking = lazy(() => import('./pages/WaterTracking').then(m => ({ default: m.WaterTracking })));
 const StepTracking = lazy(() => import('./pages/StepTracking').then(m => ({ default: m.StepTracking })));
 const NotificationCenter = lazy(() => import('./pages/NotificationCenter').then(m => ({ default: m.NotificationCenter })));
+const CoachHome = lazy(() => import('./coach/CoachHome').then(m => ({ default: m.CoachHome })));
+const CoachWorkout = lazy(() => import('./coach/CoachWorkout').then(m => ({ default: m.CoachWorkout })));
 
 /** Handles Capacitor hardware back button – navigates back instead of exiting */
 function BackButtonHandler() {
@@ -120,6 +122,8 @@ function AppRoutes() {
           <Route path="/ai-food" element={<AIFoodAdd />} />
           <Route path="/notifications" element={<NotificationCenter />} />
           <Route path="/notification-settings" element={<NotificationSettings />} />
+          <Route path="/coach" element={<CoachHome />} />
+          <Route path="/coach/gun/:dayId" element={<CoachWorkout />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>

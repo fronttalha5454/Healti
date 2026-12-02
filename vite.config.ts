@@ -44,6 +44,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      // Koç API sözleşmesi (yalnızca tip): server/src/coach/contract.ts
+      '@contract': path.resolve(__dirname, './server/src/coach/contract.ts'),
     },
   },
   build: {

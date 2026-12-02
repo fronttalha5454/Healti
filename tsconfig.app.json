@@ -17,7 +17,10 @@
     "noUnusedParameters": false,
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true,
-    "strict": false
+    "strict": false,
+    "paths": {
+      "@contract": ["./server/src/coach/contract.ts"]
+    }
   },
   "include": ["src"]
 }

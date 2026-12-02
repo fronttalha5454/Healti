@@ -1,5 +1,9 @@
 /** Turkish formatting helpers shared by the coach panel. Money is in kuruş. */
 
+const decimal = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
+/** 62.5 → "62,5" */
+export const formatKg = (kg: number) => decimal.format(kg);
+
 const tl = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const tlFixed = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dateLong = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });

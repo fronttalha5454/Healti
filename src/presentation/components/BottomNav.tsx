@@ -1,10 +1,11 @@
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, Dumbbell, Apple, BarChart3, User, Bell } from 'lucide-react';
+import { Home, Dumbbell, Apple, BarChart3, Bell, ClipboardList } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useNotificationStore } from '../store/notificationStore';
 
 const tabs = [
   { path: '/', icon: Home, label: 'Ana Sayfa' },
+  { path: '/coach', icon: ClipboardList, label: 'Koçum' },
   { path: '/workout', icon: Dumbbell, label: 'Antrenman' },
   { path: '/nutrition', icon: Apple, label: 'Beslenme' },
   { path: '/progress', icon: BarChart3, label: 'İlerleme' },
@@ -15,6 +16,9 @@ export function BottomNav() {
   const navigate = useNavigate();
   const location = useLocation();
   const unreadCount = useNotificationStore((s) => s.getUnreadCount());
+
+  // The coach workout screen has its own bottom bar ("Antrenmanı bitir").
+  if (location.pathname.startsWith('/coach/gun/')) return null;
 
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/';
@@ -31,7 +35,7 @@ export function BottomNav() {
               key={tab.path}
               onClick={() => navigate(tab.path)}
               className={clsx(
-                'flex flex-col items-center justify-center gap-1 min-w-[60px] py-1.5 transition-colors',
+                'relative flex flex-col items-center justify-center gap-1 min-w-[52px] py-1.5 transition-colors',
                 active ? 'text-primary' : 'text-text-muted'
               )}
             >

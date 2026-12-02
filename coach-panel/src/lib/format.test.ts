@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateShort, formatDateTr, formatSetsReps, formatTRY, parseTRYInput, relativeDay, remainingLabel } from './format';
+import { formatDateShort, formatKg, formatDateTr, formatSetsReps, formatTRY, parseTRYInput, relativeDay, remainingLabel } from './format';
 
 describe('para', () => {
   it('formats kuruş as Turkish lira without needless decimals', () => {
@@ -46,5 +46,12 @@ describe('set x tekrar', () => {
     expect(formatSetsReps(3, null)).toBe('3 set');
     expect(formatSetsReps(null, '12')).toBe('12 tekrar');
     expect(formatSetsReps(null, null)).toBe('—');
+  });
+});
+
+describe('ağırlık', () => {
+  it('uses a decimal comma', () => {
+    expect(formatKg(62.5)).toBe('62,5');
+    expect(formatKg(60)).toBe('60');
   });
 });

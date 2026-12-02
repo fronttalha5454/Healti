@@ -22,7 +22,8 @@ export function FloatingAIButton() {
   const location = useLocation();
 
   // Don't show on AI Coach page itself or onboarding
-  if (['/ai-coach', '/login', '/meal-plan', '/workout/active'].includes(location.pathname)) {
+  // Full-screen flows with their own bottom bar.
+  if (['/ai-coach', '/login', '/meal-plan', '/workout/active'].includes(location.pathname) || location.pathname.startsWith('/coach/gun/')) {
     return null;
   }
 

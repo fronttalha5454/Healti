@@ -1,6 +1,6 @@
 import type { ExerciseTrend, SessionView } from '@contract';
 import { EmptyState, ErrorNote, Spinner } from '@/components/ui/Feedback';
-import { formatDateShort, formatDateTr } from '@/lib/format';
+import { formatDateShort, formatDateTr, formatKg } from '@/lib/format';
 import { useProgress } from '@/lib/queries';
 
 export default function ProgressTab({ studentId }: { studentId: string }) {
@@ -81,10 +81,10 @@ function TrendRow({ e }: { e: ExerciseTrend }) {
   return (
     <tr>
       <td className="px-5 py-2.5 font-medium">{e.exerciseName}</td>
-      <td className="num px-3 py-2.5 text-[17px]">{e.firstWeightKg != null ? `${e.firstWeightKg} kg` : '—'}</td>
-      <td className="num px-3 py-2.5 text-[17px]">{e.lastWeightKg != null ? `${e.lastWeightKg} kg` : '—'}</td>
+      <td className="num px-3 py-2.5 text-[17px]">{e.firstWeightKg != null ? `${formatKg(e.firstWeightKg)} kg` : '—'}</td>
+      <td className="num px-3 py-2.5 text-[17px]">{e.lastWeightKg != null ? `${formatKg(e.lastWeightKg)} kg` : '—'}</td>
       <td className={`num px-3 py-2.5 text-[17px] ${change && change > 0 ? 'text-moss' : change && change < 0 ? 'text-margin' : 'text-muted'}`}>
-        {change == null ? '—' : change > 0 ? `+${change} kg` : `${change} kg`}
+        {change == null ? '—' : change > 0 ? `+${formatKg(change)} kg` : `${formatKg(change)} kg`}
       </td>
       <td className="px-5 py-2.5">
         <Sparkline values={e.points.map((p) => p.topWeightKg)} label={`${e.exerciseName} ağırlık seyri`} />
@@ -125,7 +125,7 @@ function SessionCard({ s }: { s: SessionView }) {
         {[...byExercise.entries()].map(([name, sets]) => (
           <li key={name} className="flex justify-between gap-3">
             <span className="truncate text-muted">{name}</span>
-            <span className="num shrink-0 text-[15px]">{sets.map((x) => `${x.weightKg ?? '–'}×${x.reps ?? '–'}`).join('  ')}</span>
+            <span className="num shrink-0 text-[15px]">{sets.map((x) => `${x.weightKg != null ? formatKg(x.weightKg) : '–'}×${x.reps ?? '–'}`).join('  ')}</span>
           </li>
         ))}
       </ul>
