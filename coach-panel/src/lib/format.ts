@@ -13,12 +13,21 @@ export function formatTRY(kurus: number): string {
   return `${kurus % 100 === 0 ? tl.format(kurus / 100) : tlFixed.format(kurus / 100)} TL`;
 }
 
-/** "1200", "1.200", "1.250,50", "1200 TL" → kuruş. null when empty or not a positive amount. */
+/** "1200", "1.200", "1.250,50", "1250.5", "1200 TL" → kuruş. null when empty or not a positive amount. */
 export function parseTRYInput(input: string): number | null {
-  const s = input.replace(/tl|₺/gi, '').replace(/\s+/g, '');
+  let s = input.replace(/tl|₺/gi, '').replace(/\s+/g, '');
+  // A single dot followed by 1–2 digits is a decimal point ("1250.5"); with 3 digits it groups thousands ("1.250").
+  if (/^\d+\.\d{1,2}$/.test(s)) s = s.replace('.', ',');
   if (!s || !/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+(,\d{1,2})?$/.test(s)) return null;
   const [whole, frac = ''] = s.replace(/\./g, '').split(',');
   return Number(whole) * 100 + Number(frac.padEnd(2, '0'));
+}
+
+/** Kuruş → editable text the parser reads back: 125050 → "1250,50", 120000 → "1200". */
+export function toTRYInput(kurus: number): string {
+  const whole = Math.floor(kurus / 100);
+  const frac = kurus % 100;
+  return frac ? `${whole},${String(frac).padStart(2, '0')}` : String(whole);
 }
 
 const utc = (iso: string) => new Date(`${iso}T00:00:00Z`);

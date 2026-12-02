@@ -35,6 +35,38 @@ describe('defterden aktarım (AI yok)', () => {
     expect(body.program.kind).toBe('full_body');
   });
 
+  it('saves student, package, program and private notes in one step', async () => {
+    const coach = await registerCoach(t, 'c4');
+    const parsed = (await coach.post('/coach/import/parse', { text: FULL_BODY_PAGE })).body as ImportResult;
+    const res = await coach.post('/coach/import/commit', {
+      program: parsed.program,
+      target: { newStudentName: 'Ahmet Yılmaz' },
+      package: { startDate: '2026-10-27', priceKurus: 120000, initialPaymentKurus: 120000 },
+      privateNotes: ['Omuz önde, dikkat.'],
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    const student = (await coach.get(`/coach/students/${res.body.studentId}`)).body;
+    expect(student.currentPackage).toMatchObject({ startDate: '2026-10-27', paidKurus: 120000 });
+    expect((await coach.get(`/coach/students/${res.body.studentId}/notes`)).body[0].body).toBe('Omuz önde, dikkat.');
+    expect((await coach.get(`/coach/programs/${res.body.programId}`)).body.source).toBe('import');
+  });
+
+  it('rolls everything back when the program is invalid (no half-saved student)', async () => {
+    const coach = await registerCoach(t, 'c5');
+    const res = await coach.post('/coach/import/commit', {
+      program: {
+        title: 'X',
+        kind: 'full_body',
+        days: [{ title: 'FB', dayType: 'training', items: [{ exerciseName: 'A', sets: 3, supersetGroup: 'A' }, { exerciseName: 'B', sets: 4, supersetGroup: 'A' }] }],
+      },
+      target: { newStudentName: 'Yarım Kalmasın' },
+      package: { priceKurus: 120000 },
+      privateNotes: [],
+    });
+    expect(res.status).toBe(422);
+    expect((await coach.get('/coach/students')).body).toEqual([]);
+  });
+
   it('reports that photo reading is off', async () => {
     const coach = await registerCoach(t, 'c3');
     expect((await coach.get('/coach/import/status')).body).toEqual({ transcription: false });
@@ -66,9 +98,10 @@ describe('defterden aktarım (fotoğraf)', () => {
     expect((res.body as ImportResult).program.days.map((d) => d.title)).toEqual(['1. Gün', '2. Gün', '3. Gün', '4. Gün', '5. Gün']);
   });
 
-  it('rejects non-image data and oversized photos', async () => {
+  it('rejects non-image data, HEIC and oversized photos', async () => {
     const coach = await registerCoach(t, 'c2');
     expect((await coach.post('/coach/import/transcribe', { images: ['data:text/html;base64,PGI+'] })).status).toBe(422);
+    expect((await coach.post('/coach/import/transcribe', { images: ['data:image/heic;base64,AAAA'] })).status).toBe(422);
     const huge = `data:image/jpeg;base64,${'A'.repeat(6_000_001)}`;
     const res = await coach.post('/coach/import/transcribe', { images: [huge] });
     expect(res.status).toBe(422);

@@ -2,7 +2,7 @@
  * Öğrenci tarafı: koça bağlanma, günün antrenmanı, set kaydı.
  * Bu dosya gizli koç notlarına (services/notes, coachNotes) erişmez.
  */
-import { and, asc, count, desc, eq, inArray, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
 import type { UserRow, StudentRow } from '../auth/middleware.js';
 import type { LastPerformance, MeResponse, SessionView, StudentDayResponse, StudentHome } from '../contract.js';
 import { programDays, programItems, programs, setLogs, students, users, workoutSessions } from '../db/schema.js';
@@ -38,7 +38,14 @@ export async function linkStudent(ctx: ServiceCtx, user: UserRow, rawCode: strin
       .limit(1);
     if (existing) throw new HttpError(409, 'already_linked', 'Hesabın zaten bir koça bağlı.');
 
-    await tx.update(students).set({ userId: user.id, inviteCode: null, inviteExpiresAt: null, updatedAt: ctx.now() }).where(eq(students.id, student.id));
+    // Conditional update: if another account redeemed the same code a moment
+    // earlier, this matches no row and we report it instead of overwriting.
+    const claimed = await tx
+      .update(students)
+      .set({ userId: user.id, inviteCode: null, inviteExpiresAt: null, updatedAt: ctx.now() })
+      .where(and(eq(students.id, student.id), eq(students.inviteCode, code), or(isNull(students.userId), eq(students.userId, user.id))))
+      .returning({ id: students.id });
+    if (claimed.length === 0) throw new HttpError(409, 'student_taken', 'Bu kod az önce başka bir hesapla kullanıldı. Koçundan yeni kod iste.');
     if (user.role !== 'student') await tx.update(users).set({ role: 'student' }).where(eq(users.id, user.id));
   });
   const [fresh] = await ctx.db.select().from(users).where(eq(users.id, user.id));

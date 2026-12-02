@@ -389,13 +389,19 @@ export function parseNotebook(text: string): NotebookDraft {
       group = nextGroup(day);
     }
 
+    const rawSets = setsMatch ? Number(setsMatch[1]) : null;
+    const sets = rawSets !== null && rawSets >= 1 && rawSets <= 20 ? rawSets : null;
+    if (rawSets !== null && sets === null) {
+      warnings.push({ line: lineNo, text: line, reason: "Set sayısı 20'den fazla okundu, kontrol et." });
+    }
+
     for (const part of parts.length ? parts : [namePart]) {
       const parsed = parseExerciseName(part);
       const notes = [...parsed.notes, ...(trailingNote ? [trailingNote] : [])];
       day.items.push({
         exerciseName: parsed.name || part,
         alternativeName: parsed.alternative,
-        sets: setsMatch ? Number(setsMatch[1]) : null,
+        sets,
         reps: setsMatch ? normalizeReps(setsMatch[2]) : null,
         notes: notes.length ? notes.join(' · ') : null,
         supersetGroup: group,

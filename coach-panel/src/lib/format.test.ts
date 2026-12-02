@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateShort, formatKg, formatDateTr, formatSetsReps, formatTRY, parseTRYInput, relativeDay, remainingLabel } from './format';
+import { formatDateShort, formatKg, toTRYInput, formatDateTr, formatSetsReps, formatTRY, parseTRYInput, relativeDay, remainingLabel } from './format';
 
 describe('para', () => {
   it('formats kuruş as Turkish lira without needless decimals', () => {
@@ -16,6 +16,18 @@ describe('para', () => {
     expect(parseTRYInput('  ')).toBeNull();
     expect(parseTRYInput('on iki')).toBeNull();
     expect(parseTRYInput('-5')).toBeNull();
+  });
+
+  it('accepts a dot as decimal separator only with 1-2 decimals', () => {
+    expect(parseTRYInput('1250.5')).toBe(125050);
+    expect(parseTRYInput('1250.50')).toBe(125050);
+    expect(parseTRYInput('1.250')).toBe(125000);
+  });
+
+  it('pre-fills amounts in a form the parser reads back', () => {
+    expect(toTRYInput(125050)).toBe('1250,50');
+    expect(toTRYInput(120000)).toBe('1200');
+    expect(parseTRYInput(toTRYInput(125050))).toBe(125050);
   });
 });
 

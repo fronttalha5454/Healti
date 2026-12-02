@@ -108,6 +108,28 @@ describe('program yazma', () => {
     expect(after.days[0].id).toBe(day.id);
   });
 
+  it('keeps an exercise moved out of a day that is deleted in the same save', async () => {
+    const p = await createFor(studentId, {
+      ...split,
+      days: [
+        { title: 'A', dayType: 'training', items: [{ exerciseName: 'Squat', sets: 3 }] },
+        { title: 'B', dayType: 'training', items: [{ exerciseName: 'Bench', sets: 3 }] },
+      ],
+    });
+    const bench = p.days[1].items[0];
+    const res = await coach.put(`/coach/programs/${p.id}`, {
+      ...split,
+      days: [{ ...p.days[0], items: [...p.days[0].items, bench] }],
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const after = res.body as ProgramDetail;
+    expect(after.days).toHaveLength(1);
+    expect(after.days[0].items.map((i) => [i.exerciseName, i.id])).toEqual([
+      ['Squat', p.days[0].items[0].id],
+      ['Bench', bench.id],
+    ]);
+  });
+
   it('swaps two days without breaking the unique positions', async () => {
     const p = await createFor(studentId);
     const res = await coach.put(`/coach/programs/${p.id}`, { ...split, days: [p.days[1], p.days[0]] });

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { currentUser } from '../auth/middleware.js';
 import type { ServiceCtx } from '../services/context.js';
 import { getDashboard } from '../services/dashboard.js';
-import { importFromImages, importFromText, type VisionTranscriber } from '../services/importer.js';
+import { commitImport, importFromImages, importFromText, type VisionTranscriber } from '../services/importer.js';
 import { createBlock, deleteBlock, exerciseNames, listBlocks, updateBlock } from '../services/library.js';
 import { createNote, deleteNote, listNotes, updateNote } from '../services/notes.js';
 import { addPackage, addPayment, deletePackage, deletePayment, listPackages, updatePackage } from '../services/packages.js';
@@ -36,6 +36,7 @@ import {
   copyProgramSchema,
   createProgramSchema,
   idParam,
+  importCommitSchema,
   importParseSchema,
   importTranscribeSchema,
   packageInputSchema,
@@ -179,6 +180,7 @@ export function coachRoutes(ctx: ServiceCtx, ai: VisionTranscriber | undefined):
     res.json({ transcription: Boolean(ai) });
   });
   r.post('/import/parse', h(async (req, res) => res.json(importFromText(importParseSchema.parse(req.body).text))));
+  r.post('/import/commit', h(async (req, res) => res.status(201).json(await commitImport(ctx, coachId(res), importCommitSchema.parse(req.body)))));
   r.post(
     '/import/transcribe',
     rateLimit({ windowMs: 60_000, max: 6, key: (_req, res) => `tr:${coachId(res)}`, message: 'Çok fazla fotoğraf gönderdin. Bir dakika sonra tekrar dene.' }),

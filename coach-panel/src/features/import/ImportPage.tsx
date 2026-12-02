@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Camera, Lock, TriangleAlert, X } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import type { CoachNote, CreateProgramRequest, ImportResult, PackageView, ProgramDetail, StudentDetail, StudentInput } from '@contract';
+import type { ImportCommitRequest, ImportCommitResponse, ImportResult } from '@contract';
 import { NotebookPreview } from '@/components/NotebookPreview';
 import { PageHeader } from '@/components/Shell';
 import { Button } from '@/components/ui/Button';
@@ -128,35 +128,28 @@ function Review({ result, preselect }: { result: ImportResult; preselect: string
   const [noteUse, setNoteUse] = useState<NoteUse[]>(() => draft.coachNoteSuggestions.map(() => 'private'));
 
   const save = useMutation({
-    mutationFn: async () => {
+    mutationFn: () => {
       const programNotes = draft.coachNoteSuggestions.filter((_, i) => noteUse[i] === 'program');
-      const privateNotes = draft.coachNoteSuggestions.filter((_, i) => noteUse[i] === 'private');
-      const pkg = addPackage && amount ? { startDate: draft.meta.date ?? null, durationDays: 30, priceKurus: amount, initialPaymentKurus: draft.meta.paidKurus ?? 0, method: 'cash' as const } : null;
-
-      let sid: string | null = null;
-      if (target === 'new') {
-        const created = await post<StudentDetail>('/coach/students', { fullName: newName, firstPackage: pkg } satisfies StudentInput);
-        sid = created.id;
-      } else if (target === 'existing') {
-        if (!studentId) throw new Error('Programı kaydedeceğin öğrenciyi seç.');
-        sid = studentId;
-        if (pkg) await post<PackageView[]>(`/coach/students/${sid}/packages`, pkg);
-      }
-      const body: CreateProgramRequest = {
+      const privateNotes = target === 'template' ? [] : draft.coachNoteSuggestions.filter((_, i) => noteUse[i] === 'private');
+      if (target === 'existing' && !studentId) throw new Error('Programı kaydedeceğin öğrenciyi seç.');
+      const body: ImportCommitRequest = {
         program: { ...program, title, notes: programNotes.length ? programNotes.join('\n') : null },
-        ...(sid ? { studentId: sid } : { isTemplate: true }),
-        source: 'import',
+        target: target === 'existing' ? { studentId } : target === 'new' ? { newStudentName: newName } : { template: true },
+        package:
+          target !== 'template' && addPackage && amount
+            ? { startDate: draft.meta.date ?? null, durationDays: 30, priceKurus: amount, initialPaymentKurus: draft.meta.paidKurus ?? 0, method: 'cash' }
+            : null,
+        privateNotes,
       };
-      const created = await post<ProgramDetail>('/coach/programs', body);
-      if (sid) for (const note of privateNotes) await post<CoachNote>(`/coach/students/${sid}/notes`, { body: note, category: 'strategy' });
-      return created;
+      // One request, one database transaction: nothing is half-saved if it fails.
+      return post<ImportCommitResponse>('/coach/import/commit', body);
     },
-    onSuccess: (p) => {
+    onSuccess: (r) => {
       queryClient.invalidateQueries({ queryKey: keys.allPrograms });
       queryClient.invalidateQueries({ queryKey: keys.allStudents });
       queryClient.invalidateQueries({ queryKey: keys.dashboard });
       toast('Taslak kaydedildi. Kontrol edip aktif et.');
-      navigate(`/programlar/${p.id}`);
+      navigate(`/programlar/${r.programId}`);
     },
   });
 
@@ -184,7 +177,11 @@ function Review({ result, preselect }: { result: ImportResult; preselect: string
           <h3 className="flex items-center gap-2">
             <Lock size={16} aria-hidden /> Sayfadaki serbest notlar
           </h3>
-          <p className="mb-3 text-[14px] text-muted">Hareket olmayan yazılar öğrenciye gösterilmez; istersen program notu yapabilirsin.</p>
+          <p className="mb-3 text-[14px] text-muted">
+            {target === 'template'
+              ? 'Şablonlarda gizli not tutulmaz; bu yazıları kaydetmek için öğrenci seç ya da program notu yap.'
+              : 'Hareket olmayan yazılar öğrenciye gösterilmez; istersen program notu yapabilirsin.'}
+          </p>
           <ul className="space-y-3">
             {draft.coachNoteSuggestions.map((n, i) => (
               <li key={i} className="flex flex-wrap items-start gap-3">
@@ -195,10 +192,12 @@ function Review({ result, preselect }: { result: ImportResult; preselect: string
                 <Select
                   id={`note-use-${i}`}
                   className="w-52"
-                  value={noteUse[i]}
+                  value={target === 'template' && noteUse[i] === 'private' ? 'skip' : noteUse[i]}
                   onChange={(e) => setNoteUse((prev) => prev.map((v, k) => (k === i ? (e.target.value as NoteUse) : v)))}
                 >
-                  <option value="private">Gizli not olarak kaydet</option>
+                  <option value="private" disabled={target === 'template'}>
+                    Gizli not olarak kaydet
+                  </option>
                   <option value="program">Öğrenciye program notu</option>
                   <option value="skip">Kaydetme</option>
                 </Select>

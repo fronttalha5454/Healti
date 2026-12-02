@@ -22,6 +22,7 @@ export async function createDb(opts: { databaseUrl?: string; pgliteDir?: string 
     const pool = new pg.Pool({
       connectionString: opts.databaseUrl,
       max: Number(process.env.DATABASE_POOL_MAX || 5),
+      connectionTimeoutMillis: 10_000,
       ssl: /sslmode=require|neon\.tech|render\.com/.test(opts.databaseUrl) ? { rejectUnauthorized: false } : undefined,
     });
     const db = drizzle(pool, { schema }) as unknown as Db;

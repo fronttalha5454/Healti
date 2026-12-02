@@ -336,6 +336,21 @@ export interface ImportResult {
   program: ProgramInput;
 }
 
+/** Defter taslağını tek işlemde kaydeder: öğrenci (yeni/mevcut) + paket + program + gizli notlar. */
+export interface ImportCommitRequest {
+  program: ProgramInput;
+  target: { studentId: string } | { newStudentName: string } | { template: true };
+  /** Sayfadaki ödeme (ör. 1200 TL Ödendi). Şablonda yok sayılır. */
+  package?: PackageInput | null;
+  /** Gizli koç notları. Şablonda yok sayılır. */
+  privateNotes: string[];
+}
+
+export interface ImportCommitResponse {
+  programId: string;
+  studentId: string | null;
+}
+
 export interface ImportTranscribeRequest {
   /** data:image/jpeg;base64,... — sayfa sırasıyla, en fazla 4. */
   images: string[];

@@ -9,7 +9,7 @@ import { Field, Input, Select } from '@/components/ui/Field';
 import { StatusPill } from '@/components/ui/StatusPill';
 import { useToast } from '@/components/ui/Toast';
 import { del, post } from '@/lib/api';
-import { diffDays, formatDateTr, formatTRY, parseTRYInput, remainingLabel, todayIso } from '@/lib/format';
+import { diffDays, formatDateTr, formatTRY, parseTRYInput, remainingLabel, toTRYInput, todayIso } from '@/lib/format';
 import { PACKAGE_STATUS, PAYMENT_METHODS, PAYMENT_STATUS } from '@/lib/labels';
 import { keys } from '@/lib/queries';
 
@@ -115,6 +115,7 @@ function PackageRow({ pkg, studentId, onPay }: { pkg: PackageView; studentId: st
       refresh();
       toast('Ödeme silindi.');
     },
+    onError: (e) => toast(e.message, 'error'),
   });
   return (
     <li className="px-5 py-4">
@@ -176,7 +177,7 @@ function RenewDialog({ student, defaultPrice, onClose }: { student: StudentDetai
   const toast = useToast();
   const [startDate, setStartDate] = useState('');
   const [durationDays, setDurationDays] = useState('30');
-  const [price, setPrice] = useState(defaultPrice ? String(defaultPrice / 100) : '');
+  const [price, setPrice] = useState(defaultPrice ? toTRYInput(defaultPrice) : '');
   const [paid, setPaid] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [error, setError] = useState<string | null>(null);
@@ -257,7 +258,7 @@ function RenewDialog({ student, defaultPrice, onClose }: { student: StudentDetai
 function PaymentDialog({ pkg, studentId, onClose }: { pkg: PackageView; studentId: string; onClose: () => void }) {
   const refresh = useRefresh(studentId);
   const toast = useToast();
-  const [amount, setAmount] = useState(String(pkg.balanceKurus / 100));
+  const [amount, setAmount] = useState(toTRYInput(pkg.balanceKurus));
   const [paidOn, setPaidOn] = useState(todayIso());
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [note, setNote] = useState('');

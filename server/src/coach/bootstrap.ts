@@ -12,7 +12,7 @@
  * Yapılandırma eksikse koç uç noktaları 503 döner; mevcut AI/push uç noktaları etkilenmez.
  */
 import { mkdirSync } from 'node:fs';
-import type { Express, Router } from 'express';
+import type { Express, RequestHandler, Router } from 'express';
 import { createClaudeTranscriber } from './ai/claudeTranscriber.js';
 import { resolveVerifier } from './auth/verifier.js';
 import { createDb, migrateDb } from './db/client.js';
@@ -56,7 +56,21 @@ export function mountCoachModule(app: Express, env: NodeJS.ProcessEnv = process.
     console.error(err);
     process.exit(1);
   });
-  app.use('/api', (req, res, next) => {
+  app.use('/api', deferUntilReady(ready));
+}
+
+const COACH_PATH = /^\/(me|coach|student)(\/|$)/;
+
+/**
+ * Only /me, /coach/* and /student/* wait for the database; /api/health and the
+ * existing push/AI endpoints pass straight through even while it is starting.
+ */
+export function deferUntilReady(ready: Promise<Router>): RequestHandler {
+  return (req, res, next) => {
+    if (!COACH_PATH.test(req.path)) {
+      next();
+      return;
+    }
     ready.then((router) => router(req, res, next), next);
-  });
+  };
 }

@@ -192,6 +192,12 @@ describe('defter: kenar durumları', () => {
     expect(draft.days[0].items.map((i) => [i.sets, i.reps])).toEqual([[3, 'max'], [4, '15'], [3, '10']]);
   });
 
+  it('does not accept more than 20 sets (misread digits) and warns instead', () => {
+    const draft = parseNotebook('Leg press 25x10');
+    expect(draft.days[0].items[0]).toMatchObject({ exerciseName: 'Leg press', sets: null, reps: '10' });
+    expect(draft.warnings[0]).toMatchObject({ line: 1, reason: 'Set sayısı 20\'den fazla okundu, kontrol et.' });
+  });
+
   it('warns about a sets line that belongs to nothing', () => {
     const draft = parseNotebook('1. gün\n3x12');
     expect(draft.warnings[0]).toMatchObject({ line: 2, reason: 'Bu set/tekrar bir harekete bağlanamadı.' });

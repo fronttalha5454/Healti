@@ -143,6 +143,24 @@ describe('koç ana sayfası', () => {
   });
 });
 
+describe('haftalık antrenman sayısı', () => {
+  it('counts every completed workout of the last 7 days, not just the recent list', async () => {
+    const ali = await addAli();
+    const { workoutSessions } = await import('../db/schema.js');
+    t.clock.setDay('2026-11-01');
+    const rows = Array.from({ length: 60 }, (_, i) => ({
+      studentId: ali.id,
+      dayTitle: `Gün ${i}`,
+      performedOn: ['2026-10-26', '2026-10-28', '2026-10-30', '2026-11-01'][i % 4],
+      status: 'completed' as const,
+    }));
+    await t.h.db.insert(workoutSessions).values(rows);
+    const dash = (await coach.get('/coach/dashboard')).body as CoachDashboard;
+    expect(dash.counts.workoutsThisWeek).toBe(60);
+    expect(dash.recentSessions.length).toBeLessThanOrEqual(12);
+  });
+});
+
 describe('davet kodu', () => {
   it('creates an 8-character code valid for 7 days', async () => {
     const ali = await addAli();

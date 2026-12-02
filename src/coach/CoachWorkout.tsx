@@ -185,8 +185,15 @@ function ItemCard({ item, session, ensureSession, onSession }: ItemCardProps) {
   const stateOf = (n: number): SetState => sets[n] ?? fromServerOrLast(item, logged, n);
   const patchSet = (n: number, p: Partial<SetState>) => setSets((prev) => ({ ...prev, [n]: { ...(prev[n] ?? fromServerOrLast(item, logged, n)), ...p } }));
 
-  async function save(n: number, completed: boolean) {
-    const s = stateOf(n);
+  // Saves for one set run one after another, so a blur-save followed by an
+  // "undo" tap can never land on the server in the opposite order.
+  const queue = useRef<Record<number, Promise<void>>>({});
+  function save(n: number, completed: boolean) {
+    const values = stateOf(n);
+    queue.current[n] = (queue.current[n] ?? Promise.resolve()).then(() => doSave(n, completed, values));
+  }
+
+  async function doSave(n: number, completed: boolean, s: SetState) {
     const weight = parseNumber(s.weight);
     const reps = parseNumber(s.reps);
     if (Number.isNaN(weight) || Number.isNaN(reps)) return patchSet(n, { error: 'Sayı gir (örn. 62,5).' });

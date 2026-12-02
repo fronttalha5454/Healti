@@ -109,6 +109,7 @@ function Editor({ program }: { program: ProgramDetail }) {
       toast('Program silindi.');
       navigate(saved.studentId ? `/ogrenciler/${saved.studentId}?sekme=program` : '/kutuphane');
     },
+    onError: (e) => toast(e.message, 'error'),
   });
 
   // Ctrl/Cmd+S saves; closing the tab with unsaved work asks first.

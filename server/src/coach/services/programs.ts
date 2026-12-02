@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNull, notInArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type {
   Badge,
   CopyProgramRequest,
@@ -131,10 +131,15 @@ export async function listPrograms(
 
 /**
  * Writes the day/item tree, keeping the ids the client sends back so that
- * in-progress workouts and set logs stay attached to their rows. Positions are
- * moved out of the way first because (day, position) is unique.
+ * in-progress workouts and set logs stay attached to their rows.
+ *
+ * Order matters: (1) park every existing row on a temporary position because
+ * (program, position) and (day, position) are unique, (2) write days, (3) move
+ * or insert items into their final day, and only then (4) delete what the
+ * coach removed — deleting a day earlier would cascade-delete items that were
+ * just moved out of it.
  */
-async function writeTree(tx: Tx, programId: string, days: DayInput[]): Promise<void> {
+export async function writeTree(tx: Tx, programId: string, days: DayInput[]): Promise<void> {
   const existingDays = await tx.select({ id: programDays.id }).from(programDays).where(eq(programDays.programId, programId));
   const existingDayIds = new Set(existingDays.map((d) => d.id));
   const existingItems = existingDays.length
@@ -142,23 +147,12 @@ async function writeTree(tx: Tx, programId: string, days: DayInput[]): Promise<v
     : [];
   const existingItemIds = new Set(existingItems.map((i) => i.id));
 
-  const keptDayIds = days.map((d) => d.id).filter((id): id is string => !!id && existingDayIds.has(id));
-  const keptItemIds = days.flatMap((d) => d.items.map((i) => i.id)).filter((id): id is string => !!id && existingItemIds.has(id));
+  // (1) Park.
+  for (const [i, d] of existingDays.entries()) await tx.update(programDays).set({ position: 10_000 + i }).where(eq(programDays.id, d.id));
+  for (const [i, it] of existingItems.entries()) await tx.update(programItems).set({ position: 10_000 + i }).where(eq(programItems.id, it.id));
 
-  // Delete what the coach removed (items of removed days cascade).
-  if (existingItemIds.size) {
-    const removeItems = [...existingItemIds].filter((id) => !keptItemIds.includes(id));
-    if (removeItems.length) await tx.delete(programItems).where(inArray(programItems.id, removeItems));
-  }
-  if (existingDayIds.size) {
-    await tx
-      .delete(programDays)
-      .where(keptDayIds.length ? and(eq(programDays.programId, programId), notInArray(programDays.id, keptDayIds)) : eq(programDays.programId, programId));
-  }
-
-  // Park kept rows on temporary positions.
-  for (const [i, id] of keptDayIds.entries()) await tx.update(programDays).set({ position: 10_000 + i }).where(eq(programDays.id, id));
-  for (const [i, id] of keptItemIds.entries()) await tx.update(programItems).set({ position: 10_000 + i }).where(eq(programItems.id, id));
+  const keptDayIds = new Set<string>();
+  const keptItemIds = new Set<string>();
 
   for (const [dayIndex, day] of days.entries()) {
     const dayValues = {
@@ -170,14 +164,18 @@ async function writeTree(tx: Tx, programId: string, days: DayInput[]): Promise<v
       notes: day.notes ?? null,
       badges: normalizeBadges(day.badges ?? []),
     };
+    // (2) Days.
     let dayId: string;
-    if (day.id && existingDayIds.has(day.id)) {
+    if (day.id && existingDayIds.has(day.id) && !keptDayIds.has(day.id)) {
       await tx.update(programDays).set(dayValues).where(eq(programDays.id, day.id));
       dayId = day.id;
     } else {
       const [inserted] = await tx.insert(programDays).values(dayValues).returning({ id: programDays.id });
       dayId = inserted.id;
     }
+    keptDayIds.add(dayId);
+
+    // (3) Items, possibly moved from another (even a removed) day.
     for (const [itemIndex, item] of day.items.entries()) {
       const itemValues = {
         dayId,
@@ -190,13 +188,20 @@ async function writeTree(tx: Tx, programId: string, days: DayInput[]): Promise<v
         supersetGroup: item.supersetGroup ?? null,
         badges: normalizeBadges(item.badges ?? []),
       };
-      if (item.id && existingItemIds.has(item.id)) {
+      if (item.id && existingItemIds.has(item.id) && !keptItemIds.has(item.id)) {
         await tx.update(programItems).set(itemValues).where(eq(programItems.id, item.id));
+        keptItemIds.add(item.id);
       } else {
         await tx.insert(programItems).values(itemValues);
       }
     }
   }
+
+  // (4) Remove what the coach deleted.
+  const removeItems = [...existingItemIds].filter((id) => !keptItemIds.has(id));
+  if (removeItems.length) await tx.delete(programItems).where(inArray(programItems.id, removeItems));
+  const removeDays = [...existingDayIds].filter((id) => !keptDayIds.has(id));
+  if (removeDays.length) await tx.delete(programDays).where(and(eq(programDays.programId, programId), inArray(programDays.id, removeDays)));
 }
 
 export async function createProgram(
@@ -209,24 +214,31 @@ export async function createProgram(
   if (req.studentId) await ownedStudent(ctx.db, coachId, req.studentId);
   const days = validateProgramDays(req.program.days);
 
-  const id = await ctx.db.transaction(async (tx) => {
-    const [row] = await tx
-      .insert(programs)
-      .values({
-        coachId,
-        studentId: req.isTemplate ? null : req.studentId!,
-        isTemplate: req.isTemplate,
-        title: req.program.title,
-        kind: req.program.kind,
-        notes: req.program.notes ?? null,
-        source: req.source,
-        templateId: req.templateId ?? null,
-      })
-      .returning({ id: programs.id });
-    await writeTree(tx, row.id, days);
-    return row.id;
-  });
+  const id = await ctx.db.transaction((tx) => insertProgram(tx, coachId, { ...req, program: { ...req.program, days } }));
   return getProgram(ctx, coachId, id);
+}
+
+/** Inserts an already validated program inside the caller's transaction. */
+export async function insertProgram(
+  tx: Tx,
+  coachId: string,
+  req: { program: ProgramInput; studentId?: string | null; isTemplate: boolean; source: 'manual' | 'import' | 'template'; templateId?: string | null },
+): Promise<string> {
+  const [row] = await tx
+    .insert(programs)
+    .values({
+      coachId,
+      studentId: req.isTemplate ? null : req.studentId!,
+      isTemplate: req.isTemplate,
+      title: req.program.title,
+      kind: req.program.kind,
+      notes: req.program.notes ?? null,
+      source: req.source,
+      templateId: req.templateId ?? null,
+    })
+    .returning({ id: programs.id });
+  await writeTree(tx, row.id, req.program.days);
+  return row.id;
 }
 
 export async function updateProgram(ctx: ServiceCtx, coachId: string, programId: string, input: ProgramInput): Promise<ProgramDetail> {

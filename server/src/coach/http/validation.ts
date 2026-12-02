@@ -137,7 +137,7 @@ export const importTranscribeSchema = z.object({
     .array(
       z
         .string()
-        .regex(/^data:image\/(jpeg|jpg|png|webp|heic|heif);base64,[A-Za-z0-9+/=]+$/, 'Fotoğraf JPEG, PNG veya WEBP olmalı.')
+        .regex(/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/, 'Fotoğraf JPEG, PNG veya WEBP olmalı.')
         .max(MAX_IMAGE_DATA_URL_LENGTH, 'Fotoğraf çok büyük. Daha düşük çözünürlükte dene.'),
     )
     .min(1, 'En az bir fotoğraf seç.')
@@ -157,3 +157,14 @@ export const logSetSchema = z.object({
 export const completeSessionSchema = z.object({ studentNote: optionalText(1000, 'Not') });
 
 export const idParam = uuid;
+
+export const importCommitSchema = z.object({
+  program: programInputSchema,
+  target: z.union([
+    z.object({ studentId: uuid }),
+    z.object({ newStudentName: required(120, 'Öğrencinin adı') }),
+    z.object({ template: z.literal(true) }),
+  ]),
+  package: packageInputSchema.nullish(),
+  privateNotes: z.array(required(5000, 'Not')).max(20).default([]),
+});

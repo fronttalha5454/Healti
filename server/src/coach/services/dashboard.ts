@@ -66,7 +66,7 @@ export async function getDashboard(ctx: ServiceCtx, coachId: string): Promise<Co
         .innerJoin(students, eq(students.id, workoutSessions.studentId))
         .where(and(inArray(workoutSessions.studentId, ids), gte(workoutSessions.performedOn, addDays(today, -30))))
         .orderBy(desc(workoutSessions.performedOn), desc(workoutSessions.startedAt))
-        .limit(50)
+        .limit(12)
     : [];
   const setCounts = sessions.length
     ? await ctx.db
@@ -75,6 +75,12 @@ export async function getDashboard(ctx: ServiceCtx, coachId: string): Promise<Co
         .where(and(inArray(setLogs.sessionId, sessions.map((s) => s.id)), eq(setLogs.completed, true)))
         .groupBy(setLogs.sessionId)
     : [];
+  const [{ n: workoutsThisWeek }] = ids.length
+    ? await ctx.db
+        .select({ n: count() })
+        .from(workoutSessions)
+        .where(and(inArray(workoutSessions.studentId, ids), eq(workoutSessions.status, 'completed'), gte(workoutSessions.performedOn, weekStart)))
+    : [{ n: 0 }];
   const recentSessions: RecentSession[] = sessions.slice(0, 12).map((s) => ({
     ...s,
     completedSets: setCounts.find((c) => c.sessionId === s.id)?.n ?? 0,
@@ -87,7 +93,7 @@ export async function getDashboard(ctx: ServiceCtx, coachId: string): Promise<Co
       expiring: alerts.filter((a) => a.kind === 'expiring').length,
       expired: alerts.filter((a) => a.kind === 'expired').length,
       unpaid: alerts.filter((a) => a.kind === 'unpaid').length,
-      workoutsThisWeek: sessions.filter((s) => s.status === 'completed' && diffDays(s.performedOn, weekStart) >= 0).length,
+      workoutsThisWeek,
     },
     alerts,
     recentSessions,
