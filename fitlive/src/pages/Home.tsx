@@ -26,7 +26,7 @@ export function Home() {
           <div className="h-20 rounded-2xl loading-shimmer" />
         </div>
       ) : home.error?.code === 'not_linked' ? (
-        <LinkCard onLinked={home.reload} />
+        <LinkCard />
       ) : home.error ? (
         <ErrorCard message={home.error.message} onRetry={home.reload} />
       ) : home.data ? (
@@ -47,56 +47,14 @@ function ErrorCard({ message, onRetry }: { message: string; onRetry: () => void 
   );
 }
 
-function LinkCard({ onLinked }: { onLinked: () => void }) {
-  const [code, setCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const clean = code.replace(/[^0-9A-Za-zıİ]/g, '').toLocaleUpperCase('tr-TR').slice(0, 8);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await coachApi<MeResponse>('/student/link', { method: 'POST', body: { code: clean } });
-      onLinked();
-    } catch (err) {
-      setError(err instanceof CoachApiError ? err.message : 'Bağlanılamadı.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
+function LinkCard() {
   return (
-    <Card variant="elevated" padding="lg" className="space-y-4">
+    <Card variant="elevated" padding="lg" className="space-y-3">
       <div className="w-12 h-12 rounded-2xl bg-primary/15 flex items-center justify-center">
         <ClipboardList className="text-primary" />
       </div>
-      <div>
-        <h2 className="text-lg font-bold text-text">Koçunla bağlan</h2>
-        <p className="text-sm text-text-secondary mt-1">
-          Koçunun verdiği 8 haneli kodu yaz. Bağlandıktan sonra koçunun yazdığı programı, geçen seferki ağırlıklarını ve koçunun uyarılarını burada görürsün.
-        </p>
-      </div>
-      <form onSubmit={submit} className="space-y-3">
-        <label htmlFor="coach-code" className="sr-only">
-          Koç kodu
-        </label>
-        <input
-          id="coach-code"
-          value={clean.length > 4 ? `${clean.slice(0, 4)} ${clean.slice(4)}` : clean}
-          onChange={(e) => setCode(e.target.value)}
-          autoCapitalize="characters"
-          autoComplete="off"
-          inputMode="text"
-          placeholder="ABCD 2345"
-          className="w-full text-center text-2xl font-bold tracking-[0.3em] bg-surface border border-border rounded-xl py-3 text-text placeholder:text-text-muted focus:outline-none focus:border-primary"
-        />
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
-        <Button type="submit" fullWidth loading={busy} disabled={clean.length !== 8}>
-          Bağlan
-        </Button>
-      </form>
+      <h2 className="text-lg font-bold text-text">Hesabın henüz koçuna bağlı değil</h2>
+      <p className="text-sm text-text-secondary">Bu hesabı koçun açmış olmalı. Koçuna haber ver, bağlandığında programın burada görünür.</p>
     </Card>
   );
 }

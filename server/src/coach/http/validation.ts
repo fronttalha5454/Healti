@@ -168,3 +168,5 @@ export const importCommitSchema = z.object({
   package: packageInputSchema.nullish(),
   privateNotes: z.array(required(5000, 'Not')).max(20).default([]),
 });
+
+export const linkAccountSchema = z.object({ idToken: z.string().min(10).max(4000) });

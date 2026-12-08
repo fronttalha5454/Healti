@@ -32,7 +32,9 @@ Hepsi ücretsiz katmanlara sığar. Sırayla:
    Depo özelse kullanıcılar Releases'e giremez: APK'yı indirip `coach-panel/public/FitLive.apk` olarak koy ya da
    başka bir yere yükleyip `VITE_APK_URL` ile adresi ver; web sitesindeki "FitLive APK indir" düğmesi oraya gider.
 8. **Kullanım:** antrenör siteye girer → "Koç hesabı oluştur" (kayıt kodu: `COACH_SIGNUP_CODE`) → öğrenci ekler →
-   program yazar/aktarır → öğrencinin sayfasında davet kodu üretir. Öğrenci APK'yı kurar → hesap açar → kodu girer.
+   program yazar/aktarır → öğrencinin sayfasındaki **Uygulama** sekmesinde e-posta + şifre belirleyip hesabı açar →
+   bilgileri öğrenciye iletir. Öğrenci APK'yı kurar ve yalnızca giriş yapar (uygulamada kayıt ekranı yok).
+   Firebase'de Authentication → Sign-in method → E-posta/Şifre açık olmalı.
 
 ## Yerelde çalıştırma
 

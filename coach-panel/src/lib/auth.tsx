@@ -52,6 +52,32 @@ function authMessage(err: unknown): string {
 
 const devUid = (email: string) => email.toLowerCase().replace(/[^a-z0-9.-]/g, '_').slice(0, 100);
 
+/**
+ * Öğrenci için Firebase hesabı açar ve hesabın ID token'ını döndürür.
+ * Koçun kendi oturumu bozulmasın diye ikinci bir Firebase uygulaması kullanılır.
+ */
+export async function createStudentAccount(email: string, password: string): Promise<string> {
+  const mail = email.trim();
+  if (AUTH_MODE === 'dev') return `dev:${mail.toLowerCase().replace(/[^a-z0-9.-]/g, '_').slice(0, 100)}:${mail}`;
+  const [{ initializeApp, getApps, getApp }, mod] = await Promise.all([import('firebase/app'), import('firebase/auth')]);
+  const config = {
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  };
+  const app = getApps().some((a) => a.name === 'student-create') ? getApp('student-create') : initializeApp(config, 'student-create');
+  const auth = mod.getAuth(app);
+  try {
+    const cred = await mod.createUserWithEmailAndPassword(auth, mail, password);
+    return await cred.user.getIdToken();
+  } catch (err) {
+    throw new Error(FIREBASE_ERRORS[(err as { code?: string })?.code ?? ''] ?? (err instanceof Error ? err.message : 'Hesap açılamadı.'));
+  } finally {
+    await mod.signOut(auth).catch(() => {});
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [email, setEmail] = useState<string | null>(null);

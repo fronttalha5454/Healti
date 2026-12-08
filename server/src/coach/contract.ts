@@ -402,6 +402,11 @@ export interface StudentProgress {
 
 // ─── Öğrenci uygulaması ───
 
+/** Koçun panelden açtığı öğrenci hesabının Firebase ID token'ı. */
+export interface LinkAccountRequest {
+  idToken: string;
+}
+
 export interface LinkRequest {
   code: string;
 }

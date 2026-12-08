@@ -1,8 +1,8 @@
 import { and, eq, inArray, max } from 'drizzle-orm';
 import type { PackageInput, StudentDetail, StudentInput, StudentSummary, StudentUpdate } from '../contract.js';
-import { programs, students, workoutSessions } from '../db/schema.js';
+import { programs, students, users, workoutSessions } from '../db/schema.js';
 import { generateInviteCode, INVITE_VALID_DAYS } from '../domain/inviteCode.js';
-import { notFound } from '../http/errors.js';
+import { HttpError, notFound } from '../http/errors.js';
 import type { ServiceCtx, Tx } from './context.js';
 import { createPackage, currentPackageOf, packageViewsFor } from './packages.js';
 
@@ -124,6 +124,29 @@ export async function createInvite(ctx: ServiceCtx, coachId: string, studentId: 
     }
   }
   throw new Error('unreachable');
+}
+
+/**
+ * Links an account the coach just created (Firebase user) to the student.
+ * The coach's panel creates the Firebase account and passes that account's
+ * ID token; we verify it and attach the resulting user to this student.
+ */
+export async function linkAccount(ctx: ServiceCtx, coachId: string, studentId: string, account: { uid: string; email: string | null; name: string | null }): Promise<StudentDetail> {
+  await ctx.db.transaction(async (tx) => {
+    const student = await ownedStudent(tx, coachId, studentId);
+    if (student.userId) throw new HttpError(409, 'already_has_account', 'Bu öğrencinin zaten bir hesabı var. Önce hesap bağlantısını kaldır.');
+    const [user] = await tx
+      .insert(users)
+      .values({ firebaseUid: account.uid, email: account.email, displayName: account.name ?? student.fullName })
+      .onConflictDoUpdate({ target: users.firebaseUid, set: { email: account.email } })
+      .returning();
+    if (user.role === 'coach') throw new HttpError(409, 'coach_account', 'Bu e-posta bir koç hesabına ait. Başka bir e-posta kullan.');
+    const [taken] = await tx.select({ id: students.id }).from(students).where(and(eq(students.userId, user.id), eq(students.status, 'active')));
+    if (taken) throw new HttpError(409, 'account_taken', 'Bu hesap başka bir öğrenciye bağlı.');
+    await tx.update(users).set({ role: 'student', displayName: user.displayName ?? student.fullName }).where(eq(users.id, user.id));
+    await tx.update(students).set({ userId: user.id, inviteCode: null, inviteExpiresAt: null, updatedAt: ctx.now() }).where(eq(students.id, student.id));
+  });
+  return getStudent(ctx, coachId, studentId);
 }
 
 /** Unlinks the app account (e.g. student changed phone/account). */

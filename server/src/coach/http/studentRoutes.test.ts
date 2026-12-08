@@ -220,3 +220,29 @@ describe('günün antrenmanı', () => {
     expect(dash.recentSessions[0]).toMatchObject({ studentName: 'Ahmet Yılmaz', completedSets: 1, status: 'completed' });
   });
 });
+
+describe('koçun öğrenci hesabı açması', () => {
+  it('links the account created by the coach; the student just signs in', async () => {
+    const res = await coach.post(`/coach/students/${studentId}/account`, { idToken: 'dev:yeni-hesap:ahmet@ogrenci.dev' });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.linked).toBe(true);
+    const phone = t.as('yeni-hesap');
+    const home = await phone.get('/student/home');
+    expect(home.status).toBe(200);
+    expect(home.body).toMatchObject({ studentName: 'Ahmet Yılmaz', coachName: 'Emre Hoca' });
+  });
+
+  it('refuses a second account, a coach account and a taken account', async () => {
+    expect((await coach.post(`/coach/students/${studentId}/account`, { idToken: 'dev:a1:a1@x.dev' })).status).toBe(200);
+    expect((await coach.post(`/coach/students/${studentId}/account`, { idToken: 'dev:a2:a2@x.dev' })).status).toBe(409);
+    const other = (await coach.post('/coach/students', { fullName: 'Mert Kaya' })).body.id;
+    expect((await coach.post(`/coach/students/${other}/account`, { idToken: 'dev:a1:a1@x.dev' })).body.error).toBe('account_taken');
+    expect((await coach.post(`/coach/students/${other}/account`, { idToken: 'dev:coach-a:emre@x.dev' })).body.error).toBe('coach_account');
+    expect((await coach.post(`/coach/students/${other}/account`, { idToken: 'gecersiz-token-degeri' })).status).toBe(422);
+  });
+
+  it("keeps another coach's students out of reach", async () => {
+    const other = await registerCoach(t, 'coach-b');
+    expect((await other.post(`/coach/students/${studentId}/account`, { idToken: 'dev:z1:z1@x.dev' })).status).toBe(404);
+  });
+});

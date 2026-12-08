@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { currentUser } from '../auth/middleware.js';
+import type { TokenVerifier } from '../auth/verifier.js';
 import type { ServiceCtx } from '../services/context.js';
 import { getDashboard } from '../services/dashboard.js';
 import { commitImport, importFromImages, importFromText, type VisionTranscriber } from '../services/importer.js';
@@ -20,6 +21,7 @@ import { getProgress } from '../services/progress.js';
 import {
   createInvite,
   createStudent,
+  linkAccount,
   getStudent,
   listStudents,
   ownedStudent,
@@ -27,7 +29,7 @@ import {
   unlinkStudent,
   updateStudent,
 } from '../services/students.js';
-import { h } from './errors.js';
+import { h, HttpError } from './errors.js';
 import { rateLimit } from './rateLimit.js';
 import {
   blockInputSchema,
@@ -37,6 +39,7 @@ import {
   createProgramSchema,
   idParam,
   importCommitSchema,
+  linkAccountSchema,
   importParseSchema,
   importTranscribeSchema,
   packageInputSchema,
@@ -48,7 +51,7 @@ import {
 } from './validation.js';
 
 /** Mounted under /coach, after authenticate + requireCoach. */
-export function coachRoutes(ctx: ServiceCtx, ai: VisionTranscriber | undefined): Router {
+export function coachRoutes(ctx: ServiceCtx, ai: VisionTranscriber | undefined, verifier: TokenVerifier): Router {
   const r = Router();
   const coachId = (res: Parameters<typeof currentUser>[0]) => currentUser(res).id;
   const id = (raw: string) => idParam.parse(raw);
@@ -72,6 +75,19 @@ export function coachRoutes(ctx: ServiceCtx, ai: VisionTranscriber | undefined):
   r.post('/students/:id/archive', h(async (req, res) => res.json(await setStudentStatus(ctx, coachId(res), id(req.params.id), 'archived'))));
   r.post('/students/:id/restore', h(async (req, res) => res.json(await setStudentStatus(ctx, coachId(res), id(req.params.id), 'active'))));
   r.post('/students/:id/invite', h(async (req, res) => res.json(await createInvite(ctx, coachId(res), id(req.params.id)))));
+  r.post(
+    '/students/:id/account',
+    h(async (req, res) => {
+      const { idToken } = linkAccountSchema.parse(req.body);
+      let account;
+      try {
+        account = await verifier.verify(idToken);
+      } catch {
+        throw new HttpError(422, 'bad_account_token', 'Hesap doğrulanamadı. Hesabı yeniden oluşturmayı dene.');
+      }
+      res.json(await linkAccount(ctx, coachId(res), id(req.params.id), account));
+    }),
+  );
   r.post('/students/:id/unlink', h(async (req, res) => res.json(await unlinkStudent(ctx, coachId(res), id(req.params.id)))));
   r.get('/students/:id/progress', h(async (req, res) => res.json(await getProgress(ctx, coachId(res), id(req.params.id)))));
 

@@ -44,7 +44,7 @@ export function createCoachModule(deps: CoachModuleDeps): Router {
     auth,
     h(async (req, res) => res.json(await registerCoach(ctx, currentUser(res), coachRegisterSchema.parse(req.body), deps.coachSignupCode))),
   );
-  router.use('/coach', auth, requireCoach, coachRoutes(ctx, deps.ai));
+  router.use('/coach', auth, requireCoach, coachRoutes(ctx, deps.ai, deps.verifier));
 
   router.use(studentLinkRoute(ctx, auth));
   router.use('/student', auth, requireStudent(deps.db), studentRoutes(ctx, deps.db));

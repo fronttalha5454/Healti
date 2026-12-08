@@ -12,7 +12,6 @@ interface AuthState {
   status: Status;
   email: string | null;
   signIn(email: string, password: string): Promise<void>;
-  signUp(email: string, password: string, name: string): Promise<void>;
   signOut(): Promise<void>;
 }
 
@@ -97,20 +96,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const signUp = useCallback(
-    async (mail: string, password: string, name: string) => {
-      if (DEV) return signIn(mail, password);
-      try {
-        const { auth, mod } = await firebase();
-        const cred = await mod.createUserWithEmailAndPassword(auth, mail.trim(), password);
-        if (name.trim()) await mod.updateProfile(cred.user, { displayName: name.trim() });
-      } catch (err) {
-        throw new Error(message(err));
-      }
-    },
-    [signIn],
-  );
-
   const signOut = useCallback(async () => {
     if (DEV) {
       localStorage.removeItem(DEV_KEY);
@@ -122,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await mod.signOut(auth);
   }, []);
 
-  const value = useMemo(() => ({ status, email, signIn, signUp, signOut }), [status, email, signIn, signUp, signOut]);
+  const value = useMemo(() => ({ status, email, signIn, signOut }), [status, email, signIn, signOut]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

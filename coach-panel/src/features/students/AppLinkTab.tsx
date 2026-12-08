@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Copy, Smartphone } from 'lucide-react';
+import { Smartphone } from 'lucide-react';
 import type { StudentDetail } from '@contract';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
+import { useState } from 'react';
+import { Field, Input } from '@/components/ui/Field';
 import { post } from '@/lib/api';
+import { createStudentAccount } from '@/lib/auth';
 import { keys } from '@/lib/queries';
-
-const expiry = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
 
 export function AppLinkTab({ student }: { student: StudentDetail }) {
   const queryClient = useQueryClient();
@@ -15,11 +16,6 @@ export function AppLinkTab({ student }: { student: StudentDetail }) {
     queryClient.invalidateQueries({ queryKey: keys.student(student.id) });
     queryClient.invalidateQueries({ queryKey: keys.allStudents });
   };
-  const invite = useMutation({
-    mutationFn: () => post<{ code: string; expiresAt: string }>(`/coach/students/${student.id}/invite`),
-    onSuccess: refresh,
-    onError: (e) => toast(e.message, 'error'),
-  });
   const unlink = useMutation({
     mutationFn: () => post<StudentDetail>(`/coach/students/${student.id}/unlink`),
     onSuccess: () => {
@@ -28,7 +24,20 @@ export function AppLinkTab({ student }: { student: StudentDetail }) {
     },
   });
 
-  const code = student.invite?.code;
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
+  const createAccount = useMutation({
+    mutationFn: async () => {
+      const idToken = await createStudentAccount(email, password);
+      return post<StudentDetail>(`/coach/students/${student.id}/account`, { idToken });
+    },
+    onSuccess: () => {
+      setCreated({ email, password });
+      refresh();
+      toast('Öğrenci hesabı açıldı.');
+    },
+  });
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
       <section className="sheet px-6 py-6">
@@ -40,6 +49,11 @@ export function AppLinkTab({ student }: { student: StudentDetail }) {
             <p className="mt-2 max-w-prose text-muted">
               {student.fullName}, aktif programını ve paketinin kalan gününü telefonunda görüyor; yaptığı setler Gelişim sekmesine düşüyor.
             </p>
+            {created ? (
+              <p className="mt-4 rounded-[var(--radius-control)] bg-ink-soft px-4 py-3 text-ink">
+                Öğrenciye ilet: <strong>{created.email}</strong> / <strong>{created.password}</strong>
+              </p>
+            ) : null}
             <Button
               variant="danger"
               className="mt-5"
@@ -51,43 +65,37 @@ export function AppLinkTab({ student }: { student: StudentDetail }) {
               Bağlantıyı kaldır
             </Button>
           </>
-        ) : code ? (
-          <>
-            <h2>Davet kodu</h2>
-            <div className="mt-4 flex items-center gap-3">
-              <output aria-label="Davet kodu" className="num rounded-[var(--radius-control)] bg-ink-soft px-5 py-3 text-[40px] font-bold tracking-[0.18em] text-ink">
-                {code.slice(0, 4)} {code.slice(4)}
-              </output>
-              <Button
-                onClick={async () => {
-                  await navigator.clipboard?.writeText(code);
-                  toast('Kod kopyalandı.');
-                }}
-              >
-                <Copy size={16} aria-hidden /> Kopyala
-              </Button>
-            </div>
-            <p className="mt-3 text-[14px] text-muted">{expiry.format(new Date(student.invite!.expiresAt))} tarihine kadar geçerli, tek kullanımlık.</p>
-            <Button className="mt-5" loading={invite.isPending} onClick={() => invite.mutate()}>
-              Yeni kod oluştur
-            </Button>
-          </>
         ) : (
-          <>
-            <h2>Henüz bağlı değil</h2>
-            <p className="mt-2 max-w-prose text-muted">Bir davet kodu oluştur ve öğrencine ver. Kod 7 gün geçerli ve bir kez kullanılabilir.</p>
-            <Button variant="primary" className="mt-5" loading={invite.isPending} onClick={() => invite.mutate()}>
-              Davet kodu oluştur
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              createAccount.mutate();
+            }}
+            className="space-y-4"
+          >
+            <h2>Öğrenci hesabı aç</h2>
+            <p className="max-w-prose text-muted">E-posta ve şifre belirle, öğrencine ilet. Öğrenci FitLive uygulamasında bununla giriş yapar; programı hemen karşısına çıkar.</p>
+            <Field label="Öğrencinin e-postası">{(p) => <Input {...p} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
+            <Field label="Şifre" hint="En az 6 karakter.">
+              {(p) => <Input {...p} type="text" required minLength={6} autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />}
+            </Field>
+            {createAccount.error ? (
+              <p role="alert" className="text-margin">
+                {createAccount.error.message}
+              </p>
+            ) : null}
+            <Button type="submit" variant="primary" loading={createAccount.isPending}>
+              Hesabı aç
             </Button>
-          </>
+          </form>
         )}
       </section>
       <aside className="rounded-[var(--radius-sheet)] border border-line px-5 py-5">
         <h3>Öğrencin ne yapacak?</h3>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-[15px] text-graphite">
-          <li>Healthi uygulamasını açar, kendi hesabıyla giriş yapar.</li>
-          <li>Alttaki "Koçum" sekmesine dokunur.</li>
-          <li>Senin verdiğin 8 haneli kodu yazar.</li>
+          <li>FitLive uygulamasını kurar.</li>
+          <li>Senin verdiğin e-posta ve şifreyle giriş yapar.</li>
+          <li>Programını görür, setlerini işaretler.</li>
         </ol>
         <p className="mt-4 text-[14px] text-muted">Gizli notların, paket ücreti ve hedef bilgisi öğrenciye hiçbir zaman gösterilmez.</p>
       </aside>

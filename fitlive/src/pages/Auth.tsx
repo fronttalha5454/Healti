@@ -5,9 +5,7 @@ import { useAuth } from '@/lib/auth';
 const DEV = import.meta.env.VITE_AUTH_MODE === 'dev';
 
 export function AuthPage() {
-  const { signIn, signUp } = useAuth();
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [name, setName] = useState('');
+  const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +16,7 @@ export function AuthPage() {
     setError(null);
     setBusy(true);
     try {
-      await (mode === 'signin' ? signIn(email, password) : signUp(email, password, name));
+      await signIn(email, password);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Giriş yapılamadı.');
     } finally {
@@ -34,14 +32,6 @@ export function AuthPage() {
       <h1 className="text-3xl font-extrabold text-text">FitLive</h1>
       <p className="text-text-secondary mt-1 mb-8">Koçunun yazdığı programı telefonunda takip et.</p>
       <form onSubmit={submit} className="space-y-3">
-        {mode === 'signup' ? (
-          <>
-            <label htmlFor="name" className="sr-only">
-              Adın
-            </label>
-            <input id="name" className={input} placeholder="Adın" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-          </>
-        ) : null}
         <label htmlFor="email" className="sr-only">
           E-posta
         </label>
@@ -55,11 +45,10 @@ export function AuthPage() {
               id="password"
               className={input}
               type="password"
-              placeholder="Şifre (en az 6 karakter)"
-              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+              placeholder="Şifre"
+              autoComplete="current-password"
               required
-              minLength={6}
-              value={password}
+                  value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
           </>
@@ -70,20 +59,10 @@ export function AuthPage() {
           </p>
         ) : null}
         <Button type="submit" fullWidth loading={busy}>
-          {mode === 'signin' ? 'Giriş yap' : 'Hesap oluştur'}
+          Giriş yap
         </Button>
       </form>
-      <button
-        type="button"
-        className="mt-5 text-sm text-primary-light"
-        onClick={() => {
-          setMode(mode === 'signin' ? 'signup' : 'signin');
-          setError(null);
-        }}
-      >
-        {mode === 'signin' ? 'Hesabın yok mu? Hesap oluştur' : 'Zaten hesabın var mı? Giriş yap'}
-      </button>
-      <p className="mt-10 text-xs text-text-muted">Hesap açtıktan sonra koçundan aldığın 8 haneli kodla bağlanırsın.</p>
+      <p className="mt-10 text-xs text-text-muted">Hesabını koçun açar. E-posta ve şifreni ondan al.</p>
     </main>
   );
 }
