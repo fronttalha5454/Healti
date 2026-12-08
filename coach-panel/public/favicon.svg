@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#22358c"/><path d="M9 8v16M13 11h10M13 16h10M13 21h7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M9 8v16" stroke="#d9443b" stroke-width="2.4"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="FitLive">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3fa8"/><stop offset="1" stop-color="#151f5e"/></linearGradient><linearGradient id="mint" gradientUnits="userSpaceOnUse" x1="150" y1="116" x2="346" y2="396"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#34d399"/></linearGradient></defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="150" y="116" width="62" height="280" rx="31" fill="url(#mint)"/>
+  <rect x="150" y="116" width="196" height="62" rx="31" fill="url(#mint)"/>
+  <rect x="150" y="226" width="140" height="58" rx="29" fill="url(#mint)"/>
+  <circle cx="416" cy="147" r="26" fill="#ff5a4e"/>
+  <circle cx="416" cy="147" r="43" fill="none" stroke="#ff5a4e" stroke-opacity=".4" stroke-width="9"/>
+</svg>

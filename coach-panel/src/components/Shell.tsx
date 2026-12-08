@@ -21,9 +21,9 @@ export function Shell({ coachName, children }: { coachName: string; children: Re
       </a>
       <aside className="flex flex-col border-b border-line bg-desk md:sticky md:top-0 md:h-dvh md:border-r md:border-b-0">
         <div className="flex items-center gap-2.5 px-5 pt-5 pb-4">
-          <img src="/favicon.svg" alt="" className="size-8" />
+          <img src="/logo.svg" alt="" className="size-9" />
           <div className="leading-tight">
-            <div className="font-display text-[21px] font-bold text-ink">Koç Defteri</div>
+            <div className="font-display text-[23px] font-bold text-ink">FitLive</div>
             <div className="max-w-[150px] truncate text-[13px] text-muted">{coachName}</div>
           </div>
         </div>

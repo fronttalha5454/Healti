@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/* FitLive: logo laciverti + nane yeşili. Koyu tema, telefon için tasarlandı. */
+@theme {
+  --color-primary: #4f6bf0;
+  --color-primary-dark: #3d56d4;
+  --color-primary-light: #94a8ff;
+  --color-accent: #34d399;
+  --color-warning: #f5a524;
+  --color-danger: #ff6b61;
+  --color-surface: #131a3d;
+  --color-surface-light: #1a2250;
+  --color-surface-card: #151d45;
+  --color-bg: #0a1030;
+  --color-text: #f4f6ff;
+  --color-text-secondary: #aab3d6;
+  --color-text-muted: #7f89b3;
+  --color-border: #2a356b;
+  --color-border-light: #1d2756;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  html { font-family: var(--font-sans); background: var(--color-bg); color: var(--color-text); -webkit-font-smoothing: antialiased; }
+  body { margin: 0; overflow-x: hidden; }
+  input, textarea, select { font-size: 16px !important; }
+  :focus-visible { outline: 2px solid var(--color-primary-light); outline-offset: 2px; }
+}
+
+@utility z-header { z-index: 20; }
+@utility z-nav { z-index: 45; }
+@utility safe-top { padding-top: env(safe-area-inset-top, 0px); }
+@utility safe-bottom { padding-bottom: env(safe-area-inset-bottom, 8px); }
+@utility touch-target { min-height: 44px; min-width: 44px; }
+@utility glass { background: rgb(19 26 61 / 0.88); backdrop-filter: blur(12px); }
+@utility gradient-card { background: linear-gradient(150deg, #1c2760 0%, #121a45 100%); }
+@utility animate-fade-in { animation: fadeIn 0.25s ease-out; }
+@utility loading-shimmer {
+  background: linear-gradient(90deg, #151d45 25%, #212b63 50%, #151d45 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

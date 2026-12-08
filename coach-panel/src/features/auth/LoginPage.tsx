@@ -10,6 +10,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const apkUrl = (import.meta.env.VITE_APK_URL as string | undefined) || '/FitLive.apk';
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -37,8 +38,11 @@ export function LoginPage() {
       </section>
       <section className="flex flex-col justify-center px-6 py-12 md:px-16">
         <div className="w-full max-w-sm">
-          <h1 className="text-[40px] text-ink">Koç Defteri</h1>
-          <p className="mt-2 mb-8 text-muted">Öğrencilerin, paketlerin ve programların tek yerde. Öğrencin her şeyi kendi telefonunda görür.</p>
+          <div className="flex items-center gap-3">
+            <img src="/logo.svg" alt="" className="size-14" />
+            <h1 className="text-[44px] text-ink">FitLive</h1>
+          </div>
+          <p className="mt-3 mb-8 text-muted">Antrenörler için: öğrencilerin, paketlerin ve programların tek yerde. Öğrencin programını telefonundaki FitLive uygulamasından takip eder.</p>
           <form onSubmit={submit} className="flex flex-col gap-4">
             <Field label="E-posta">
               {(p) => <Input {...p} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />}
@@ -79,6 +83,17 @@ export function LoginPage() {
           >
             {mode === 'signin' ? 'Hesabın yok mu? Koç hesabı oluştur' : 'Zaten hesabın var mı? Giriş yap'}
           </button>
+          <div className="mt-10 rounded-[var(--radius-sheet)] border border-line bg-paper px-5 py-4">
+            <h2 className="text-[18px]">Öğrenci misin?</h2>
+            <p className="mt-1 text-[14px] text-muted">Koçunun programını görmek için Android uygulamasını indir, hesap açıp koçunun verdiği kodla bağlan.</p>
+            <a
+              href={apkUrl}
+              download
+              className="mt-3 inline-flex h-10 items-center rounded-[var(--radius-control)] bg-ink px-4 font-medium text-white hover:bg-[#1b2b74]"
+            >
+              FitLive APK indir
+            </a>
+          </div>
         </div>
       </section>
     </div>
